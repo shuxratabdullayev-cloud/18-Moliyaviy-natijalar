@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moliyaviy Natijalar - Interaktiv Simulyator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Playfair+Display:wght@700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0e27;--card:#131842;--accent:#ffd700;--accent2:#ff6b35;--green:#00e676;--red:#ff1744;--blue:#448aff;--purple:#7c4dff;--text:#e8eaf6;--text2:#9fa8da;--glass:rgba(19,24,66,0.85);
+}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+.stars{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.star{position:absolute;background:#fff;border-radius:50%;animation:twinkle 3s infinite}
+@keyframes twinkle{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,14,39,0.95);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,215,0,0.15);padding:10px 0}
+.nav-inner{max-width:1300px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex-wrap:wrap;gap:8px}
+.logo{font-family:'Playfair Display',serif;font-size:1.3em;color:var(--accent);font-weight:900;text-shadow:0 0 20px rgba(255,215,0,0.3)}
+.nav-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.nav-tab{padding:8px 14px;border-radius:10px;cursor:pointer;font-size:0.78em;font-weight:700;transition:all .3s;border:1px solid transparent;background:transparent;color:var(--text2);white-space:nowrap}
+.nav-tab:hover{background:rgba(255,215,0,0.1);color:var(--accent)}
+.nav-tab.active{background:linear-gradient(135deg,rgba(255,215,0,0.2),rgba(255,107,53,0.2));border-color:var(--accent);color:var(--accent);box-shadow:0 0 15px rgba(255,215,0,0.15)}
+
+/* SECTIONS */
+.section{display:none;padding:90px 20px 40px;max-width:1200px;margin:0 auto;min-height:100vh}
+.section.active{display:block;animation:fadeUp .5s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.section-title{font-family:'Playfair Display',serif;font-size:2.2em;text-align:center;margin-bottom:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.section-subtitle{text-align:center;color:var(--text2);margin-bottom:40px;font-size:1em}
+
+/* INFOGRAPHIC */
+.info-grid{display:grid;grid-template-columns:1fr;gap:20px;max-width:900px;margin:0 auto}
+.info-card{background:var(--card);border-radius:16px;padding:24px;border:1px solid rgba(255,215,0,0.1);position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s}
+.info-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(255,215,0,0.1)}
+.info-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.info-card h3{font-size:1.1em;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.info-card p{color:var(--text2);line-height:1.7;font-size:0.92em}
+.info-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.75em;font-weight:700;margin:4px 2px}
+.bg-blue{background:rgba(68,138,255,0.15);color:var(--blue)}
+.bg-green{background:rgba(0,230,118,0.15);color:var(--green)}
+.bg-purple{background:rgba(124,77,255,0.15);color:var(--purple)}
+.bg-orange{background:rgba(255,107,53,0.15);color:var(--accent2)}
+.bg-gold{background:rgba(255,215,0,0.15);color:var(--accent)}
+.formula-box{background:rgba(255,215,0,0.05);border:1px dashed var(--accent);border-radius:10px;padding:12px 18px;margin:10px 0;font-family:monospace;font-size:0.95em;color:var(--accent)}
+.info-flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.flow-item{background:rgba(68,138,255,0.1);border:1px solid rgba(68,138,255,0.3);border-radius:8px;padding:6px 12px;font-size:0.82em;color:var(--blue)}
+.flow-arrow{color:var(--accent);font-size:1.2em}
+
+/* FLASHCARDS */
+.flash-container{display:flex;flex-direction:column;align-items:center;gap:20px}
+.flash-progress{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.flash-dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.15);transition:all .3s}
+.flash-dot.done{background:var(--green);border-color:var(--green);box-shadow:0 0 8px rgba(0,230,118,0.4)}
+.flash-dot.current{border-color:var(--accent);background:rgba(255,215,0,0.3);box-shadow:0 0 10px rgba(255,215,0,0.4)}
+.flashcard{width:100%;max-width:600px;min-height:280px;perspective:1000px;cursor:pointer}
+.flashcard-inner{position:relative;width:100%;min-height:280px;transition:transform .6s;transform-style:preserve-3d}
+.flashcard.flipped .flashcard-inner{transform:rotateY(180deg)}
+.flash-face{position:absolute;width:100%;min-height:280px;backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center}
+.flash-front{background:linear-gradient(135deg,#1a237e,#283593);border:2px solid rgba(255,215,0,0.2)}
+.flash-back{background:linear-gradient(135deg,#1b5e20,#2e7d32);border:2px solid rgba(0,230,118,0.3);transform:rotateY(180deg)}
+.flash-front h3{font-size:1.3em;color:var(--accent);margin-bottom:15px}
+.flash-front p{font-size:1.05em;line-height:1.6}
+.flash-back h3{font-size:1.1em;color:var(--green);margin-bottom:12px}
+.flash-back p{font-size:1em;line-height:1.6}
+.flash-hint{font-size:0.8em;color:var(--text2);margin-top:15px;opacity:0.7}
+.flash-nav{display:flex;gap:15px;align-items:center}
+
+/* BUTTONS */
+.btn{padding:12px 28px;border-radius:12px;border:none;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.95em;transition:all .3s;display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;box-shadow:0 4px 15px rgba(255,215,0,0.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(255,215,0,0.4)}
+.btn-outline{background:transparent;border:2px solid var(--accent);color:var(--accent)}
+.btn-outline:hover{background:rgba(255,215,0,0.1)}
+.btn-sm{padding:8px 18px;font-size:0.85em;border-radius:8px}
+
+/* WHEEL */
+.wheel-container{display:flex;flex-direction:column;align-items:center;gap:20px}
+.wheel-wrapper{position:relative;width:340px;height:340px}
+.wheel-pointer{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:2.5em;z-index:10;filter:drop-shadow(0 0 10px rgba(255,0,0,0.5));animation:pointerPulse 1s infinite}
+@keyframes pointerPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.15)}}
+#wheelCanvas{width:340px;height:340px;filter:drop-shadow(0 0 30px rgba(255,215,0,0.2))}
+.wheel-question-box{background:var(--card);border-radius:16px;padding:30px;max-width:650px;width:100%;border:1px solid rgba(255,215,0,0.15);text-align:center}
+.wheel-q-text{font-size:1.15em;margin-bottom:20px;line-height:1.6;min-height:60px}
+.wheel-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wheel-opt{padding:14px 18px;border-radius:12px;background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.1);cursor:pointer;transition:all .3s;font-size:0.95em;font-weight:600;text-align:center}
+.wheel-opt:hover{border-color:var(--accent);background:rgba(255,215,0,0.05)}
+.wheel-opt.correct{border-color:var(--green);background:rgba(0,230,118,0.15);color:var(--green)}
+.wheel-opt.wrong{border-color:var(--red);background:rgba(255,23,68,0.15);color:var(--red)}
+.wheel-opt.disabled{pointer-events:none;opacity:0.5}
+.wheel-timer{font-size:2.5em;font-weight:900;color:var(--accent);text-shadow:0 0 20px rgba(255,215,0,0.5)}
+.wheel-score{font-size:1.1em;color:var(--text2)}
+.wheel-info{display:flex;gap:30px;justify-content:center;align-items:center;flex-wrap:wrap}
+
+/* TESTS */
+.test-container{max-width:750px;margin:0 auto}
+.test-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;flex-wrap:wrap;gap:10px}
+.test-progress-bar{width:100%;height:8px;background:rgba(255,255,255,0.1);border-radius:4px;margin-bottom:20px;overflow:hidden}
+.test-progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:4px;transition:width .5s}
+.test-q-card{background:var(--card);border-radius:16px;padding:30px;border:1px solid rgba(255,215,0,0.1)}
+.test-q-num{font-size:0.85em;color:var(--accent);font-weight:700;margin-bottom:10px}
+.test-q-text{font-size:1.1em;line-height:1.6;margin-bottom:25px}
+.test-options{display:flex;flex-direction:column;gap:10px}
+.test-opt{padding:14px 20px;border-radius:12px;background:rgba(255,255,255,0.03);border:2px solid rgba(255,255,255,0.08);cursor:pointer;transition:all .3s;font-size:0.95em;display:flex;align-items:center;gap:12px}
+.test-opt:hover{border-color:var(--accent);background:rgba(255,215,0,0.05)}
+.test-opt.selected{border-color:var(--blue);background:rgba(68,138,255,0.1)}
+.test-opt.correct{border-color:var(--green);background:rgba(0,230,118,0.1);color:var(--green)}
+.test-opt.wrong{border-color:var(--red);background:rgba(255,23,68,0.1);color:var(--red)}
+.test-opt-letter{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85em;flex-shrink:0}
+.test-nav{display:flex;justify-content:space-between;margin-top:25px}
+.timer-bar{width:100%;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;margin:10px 0;overflow:hidden}
+.timer-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--accent),var(--red));border-radius:3px;transition:width .1s linear}
+
+/* RESULTS */
+.results-box{background:var(--card);border-radius:20px;padding:35px;border:1px solid rgba(255,215,0,0.15);max-width:750px;margin:0 auto}
+.results-score{text-align:center;font-size:2.5em;font-weight:900;margin:15px 0;background:linear-gradient(135deg,var(--accent),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.results-item{padding:15px;border-radius:12px;margin:10px 0;border-left:4px solid}
+.results-item.r-correct{background:rgba(0,230,118,0.05);border-color:var(--green)}
+.results-item.r-wrong{background:rgba(255,23,68,0.05);border-color:var(--red)}
+.results-item .ri-q{font-weight:700;margin-bottom:6px;font-size:0.95em}
+.results-item .ri-a{font-size:0.88em;color:var(--text2)}
+.results-item .ri-exp{font-size:0.85em;color:var(--accent);margin-top:6px;font-style:italic}
+
+/* FIREWORKS */
+.firework{position:fixed;pointer-events:none;z-index:9999}
+.fw-particle{position:absolute;border-radius:50%;animation:fwBurst 1s ease-out forwards}
+@keyframes fwBurst{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--tx),var(--ty)) scale(0);opacity:0}}
+
+/* FAXR MADAD */
+.faxr-banner{background:linear-gradient(135deg,rgba(255,215,0,0.1),rgba(124,77,255,0.1));border:1px solid rgba(255,215,0,0.2);border-radius:16px;padding:20px;text-align:center;margin:30px auto;max-width:600px}
+.faxr-banner h3{color:var(--accent);font-size:1.2em;margin-bottom:8px}
+.faxr-banner p{color:var(--text2);font-size:0.9em}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+.nav-tab{padding:6px 10px;font-size:0.7em}
+.section-title{font-size:1.6em}
+.wheel-wrapper{width:260px;height:260px}
+#wheelCanvas{width:260px;height:260px}
+.wheel-options{grid-template-columns:1fr}
+.flash-face{min-height:240px;padding:20px}
+}
+@media(max-width:480px){
+.nav-tabs{gap:2px}
+.nav-tab{padding:5px 7px;font-size:0.65em}
+.logo{font-size:1em}
+}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- NAVIGATION -->
+<nav class="nav">
+<div class="nav-inner">
+<div class="logo">&#128202; Moliyaviy Natijalar</div>
+<div class="nav-tabs">
+<div class="nav-tab active" onclick="showSection('infographic')">&#128202; Infografika</div>
+<div class="nav-tab" onclick="showSection('flashcards')">&#127183; Fleshkarta</div>
+<div class="nav-tab" onclick="showSection('wheel')">&#127921; Omad G'ildiragi</div>
+<div class="nav-tab" onclick="showSection('test1')">&#128221; Test-1 Nazariya</div>
+<div class="nav-tab" onclick="showSection('test2')">&#129504; Test-2 Tahliliy</div>
+<div class="nav-tab" onclick="showSection('test3')">&#128209; Test-3 Provodka</div>
+</div>
+</div>
+</nav>
+
+<!-- ============ 1. INFOGRAFIKA ============ -->
+<div class="section active" id="sec-infographic">
+<h1 class="section-title">Moliyaviy Natijalar To'g'risidagi Hisobot</h1>
+<p class="section-subtitle">1-son BHMS, 7-bob asosida tuzilgan infografika</p>
+
+<div class="info-grid">
+
+<div class="info-card">
+<h3>&#127919; Hisobotning maqsadi</h3>
+<p>Moliyaviy natijalar hisobotida tashkilotning <b>daromadlari</b>, <b>xarajatlari</b> va <b>sof foydasi (zarari)</b> to'g'risidagi axborot ochib beriladi. Hisobot <span class="info-badge bg-gold">ming so'mda</span> to'ldiriladi.</p>
+</div>
+
+<div class="info-card">
+<h3>&#128176; 010-satr: Sof tushum</h3>
+<p>Mahsulot realizatsiyasidan sof tushum = Tushum &minus; QQS &minus; Aksiz &minus; Qaytarilgan tovarlar &minus; Chegirmalar</p>
+<div class="formula-box">Schyot: <span class="info-badge bg-blue">9000</span> &mdash; Asosiy faoliyatdan daromadlar</div>
+<p style="margin-top:8px;font-size:0.88em;color:var(--text2)">Hisoblash usuli bo'yicha tan olingan daromad, kelgusi davrlar uchun oldindan to'langan summalar hisobga olinmaydi.</p>
+</div>
+
+<div class="info-card">
+<h3>&#128230; 020-satr: Tannarx</h3>
+<p>Realizatsiya qilingan mahsulotlarning tannarxi ko'rsatiladi.</p>
+<div class="formula-box">Schyot: <span class="info-badge bg-blue">9100</span> &mdash; Ishlab chiqarish tannarxi</div>
+<p style="margin-top:8px;font-size:0.88em;color:var(--text2)">Savdo korxonalari realizatsiya qilingan tovarlarning <b>xarid qiymatini</b> ko'rsatadi.</p>
+</div>
+
+<div class="info-card">
+<h3>&#128200; 030-satr: Yalpi foyda (zarar)</h3>
+<div class="formula-box">030 = 010 &minus; 020 (Sof tushum &minus; Tannarx)</div>
+</div>
+
+<div class="info-card">
+<h3>&#128197; 040-satr: Davr xarajatlari jami</h3>
+<p>Uch turga bo'linadi:</p>
+<div class="info-flow">
+<div class="flow-item">050: Realizatsiya xar. <span class="info-badge bg-blue">9410</span></div>
+<span class="flow-arrow">+</span>
+<div class="flow-item">060: Ma'muriy xar. <span class="info-badge bg-blue">9420</span></div>
+<span class="flow-arrow">+</span>
+<div class="flow-item">070: Boshqa oper. xar. <span class="info-badge bg-blue">9430</span></div>
+</div>
+</div>
+
+<div class="info-card">
+<h3>&#127775; 090-satr: Boshqa daromadlar</h3>
+<p>Asosiy faoliyatdan boshqa daromadlar <span class="info-badge bg-blue">9300</span>:</p>
+<div class="info-flow">
+<div class="flow-item">AV chiqishidan foyda</div>
+<div class="flow-item">Jarima, penya</div>
+<div class="flow-item">O'tgan yil daromadi</div>
+<div class="flow-item">Operativ ijara</div>
+<div class="flow-item">Kreditorlik qarz</div>
+<div class="flow-item">Beg'araz yordam</div>
+</div>
+</div>
+
+<div class="info-card">
+<h3>&#128170; 100-satr: Asosiy faoliyatdan foyda</h3>
+<div class="formula-box">100 = 030 &minus; 040 + 090</div>
+<p style="margin-top:8px;font-size:0.88em;color:var(--text2)">Yalpi foyda &minus; Davr xarajatlari + Boshqa daromadlar</p>
+</div>
+
+<div class="info-card">
+<h3>&#128178; 110-satr: Moliyaviy faoliyat daromadlari</h3>
+<div class="info-flow">
+<div class="flow-item">120: Dividendlar <span class="info-badge bg-purple">9520</span></div>
+<div class="flow-item">130: Foizlar <span class="info-badge bg-purple">9530</span></div>
+<div class="flow-item">140: Mol. ijara <span class="info-badge bg-purple">9550</span></div>
+<div class="flow-item">150: Valyuta kurs farqi <span class="info-badge bg-purple">9540</span></div>
+<div class="flow-item">160: Boshqa <span class="info-badge bg-purple">9510,9560,9590</span></div>
+</div>
+</div>
+
+<div class="info-card">
+<h3>&#128308; 170-satr: Moliyaviy faoliyat xarajatlari</h3>
+<div class="info-flow">
+<div class="flow-item">180: Foiz xar. <span class="info-badge bg-orange">9610</span></div>
+<div class="flow-item">190: Mol.ijara foiz <span class="info-badge bg-orange">9610</span></div>
+<div class="flow-item">200: Valyuta zarar <span class="info-badge bg-orange">9620</span></div>
+<div class="flow-item">210: Boshqa <span class="info-badge bg-orange">9630,9690</span></div>
+</div>
+</div>
+
+<div class="info-card">
+<h3>&#127942; 220-satr: Umumxo'jalik foyda</h3>
+<div class="formula-box">220 = 100 + 110 &minus; 170</div>
+</div>
+
+<div class="info-card">
+<h3>&#9888;&#65039; 230-satr: Favqulodda foyda va zararlar</h3>
+<p>Odatdagi faoliyatdan farq qiladigan, tez-tez yuz bermaydigan hodisalar.</p>
+<div class="info-flow">
+<div class="flow-item">Foyda <span class="info-badge bg-green">9710</span></div>
+<div class="flow-item">Zarar <span class="info-badge bg-orange">9720</span></div>
+</div>
+</div>
+
+<div class="info-card">
+<h3>&#128176; 240-satr: Soliq to'langungacha foyda</h3>
+<div class="formula-box">240 = 220 +/&minus; 230</div>
+</div>
+
+<div class="info-card">
+<h3>&#128181; 250 va 260-satrlar: Soliqlar</h3>
+<p><b>250-satr:</b> Foyda solig'i <span class="info-badge bg-orange">9810</span></p>
+<p style="margin-top:8px"><b>260-satr:</b> Boshqa soliqlar va majburiy to'lovlar (shu jumladan <b>aylanmadan olinadigan soliq</b>) <span class="info-badge bg-orange">9820</span></p>
+</div>
+
+<div class="info-card">
+<h3>&#127775; 270-satr: SOF FOYDA (ZARAR)</h3>
+<div class="formula-box">270 = 240 &minus; 250 &minus; 260</div>
+<p style="margin-top:8px">Hisobot davrining yakuniy moliyaviy natijasi</p>
+</div>
+
+<div class="faxr-banner">
+<h3>&#127891; FAXR MADAD KONSALT</h3>
+<p>Buxgalteriya maktabi &mdash; Bilim va amaliyot uyg'unligi!</p>
+</div>
+</div>
+</div>
+
+<!-- ============ 2. FLESHKARTALAR ============ -->
+<div class="section" id="sec-flashcards">
+<h1 class="section-title">Fleshkartalar</h1>
+<p class="section-subtitle">Kartani bosing &mdash; javobni ko'ring. Jami 20 ta karta.</p>
+<div class="flash-container">
+<div class="flash-progress" id="flashProgress"></div>
+<div class="flashcard" id="flashcard" onclick="flipCard()">
+<div class="flashcard-inner" id="flashInner">
+<div class="flash-face flash-front">
+<h3 id="flashQ">Savol</h3>
+<p id="flashQText"></p>
+<p class="flash-hint">&#128073; Javobni ko'rish uchun bosing</p>
+</div>
+<div class="flash-face flash-back">
+<h3>&#9989; Javob</h3>
+<p id="flashAText"></p>
+</div>
+</div>
+</div>
+<div class="flash-nav">
+<button class="btn btn-outline btn-sm" onclick="prevFlash()">&#9664; Oldingi</button>
+<span id="flashCounter" style="color:var(--accent);font-weight:700">1 / 20</span>
+<button class="btn btn-primary btn-sm" onclick="nextFlash()">Keyingi &#9654;</button>
+</div>
+</div>
+</div>
+
+<!-- ============ 3. OMAD G'ILDIRAGI ============ -->
+<div class="section" id="sec-wheel">
+<h1 class="section-title">Omad G'ildiragi</h1>
+<p class="section-subtitle">G'ildirakni aylantiring va 20 ta savolga javob bering!</p>
+<div class="wheel-container" id="wheelGame">
+<div class="wheel-info">
+<div class="wheel-score">&#127942; Ball: <span id="wheelScore">0</span> / <span id="wheelTotal">0</span></div>
+<div class="wheel-timer" id="wheelTimerDisplay">20</div>
+<div class="wheel-score">Savol: <span id="wheelQNum">0</span>/20</div>
+</div>
+<div class="timer-bar"><div class="timer-fill" id="wheelTimerBar" style="width:100%"></div></div>
+<div class="wheel-wrapper" id="wheelWrapper">
+<div class="wheel-pointer">&#128315;</div>
+<canvas id="wheelCanvas" width="340" height="340"></canvas>
+</div>
+<button class="btn btn-primary" id="spinBtn" onclick="spinWheel()">&#127921; G'ildirakni aylantiring!</button>
+<div class="wheel-question-box" id="wheelQBox" style="display:none">
+<p class="wheel-q-text" id="wheelQText"></p>
+<div class="wheel-options" id="wheelOpts"></div>
+</div>
+</div>
+<div id="wheelResults" style="display:none"></div>
+</div>
+
+<!-- ============ 4. TEST 1 - NAZARIYA ============ -->
+<div class="section" id="sec-test1">
+<h1 class="section-title">Test-1: Nazariya savollari</h1>
+<p class="section-subtitle">10 ta savol &bull; Har bir savolga 25 soniya</p>
+<div class="test-container" id="test1Container"></div>
+<div id="test1Results" style="display:none"></div>
+</div>
+
+<!-- ============ 5. TEST 2 - TAHLILIY ============ -->
+<div class="section" id="sec-test2">
+<h1 class="section-title">Test-2: Tahliliy savollar</h1>
+<p class="section-subtitle">10 ta savol &bull; "Nima noto'g'ri?", "Nima yetishmayapti?" formatlari</p>
+<div class="test-container" id="test2Container"></div>
+<div id="test2Results" style="display:none"></div>
+</div>
+
+<!-- ============ 6. TEST 3 - PROVODKA ============ -->
+<div class="section" id="sec-test3">
+<h1 class="section-title">Test-3: Buxgalteriya provodkalari</h1>
+<p class="section-subtitle">10 ta savol &bull; Schyotlar va o'tkazmalar</p>
+<div class="test-container" id="test3Container"></div>
+<div id="test3Results" style="display:none"></div>
+<div class="faxr-banner" style="margin-top:40px">
+<h3>&#127891; FAXR MADAD KONSALT</h3>
+<p>Buxgalteriya maktabi &mdash; Professional bilim, ishonchli natija!</p>
+</div>
+</div>
+
+<script>
+// ===== AUDIO SYSTEM =====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getCtx(){if(!audioCtx) audioCtx=new AudioCtx(); return audioCtx;}
+
+function playCorrectSound(){
+  const ctx=getCtx(),t=ctx.currentTime;
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.15,t+i*0.12);
+    g.gain.exponentialRampToValueAtTime(0.001,t+i*0.12+0.5);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(t+i*0.12);o.stop(t+i*0.12+0.5);
+  });
+}
+function playWrongSound(){
+  const ctx=getCtx(),t=ctx.currentTime;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='sawtooth';o.frequency.value=150;
+  o.frequency.linearRampToValueAtTime(80,t+0.4);
+  g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);
+  o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.5);
+}
+function playTickSound(){
+  const ctx=getCtx(),o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='sine';o.frequency.value=880;
+  g.gain.setValueAtTime(0.05,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.08);
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.08);
+}
+function playCelebration(){
+  const ctx=getCtx(),t=ctx.currentTime;
+  const melody=[523,587,659,698,784,880,988,1047];
+  melody.forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0.12,t+i*0.1);
+    g.gain.exponentialRampToValueAtTime(0.001,t+i*0.1+0.3);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(t+i*0.1);o.stop(t+i*0.1+0.35);
+  });
+}
+function playBgMusic(){
+  const ctx=getCtx(),t=ctx.currentTime;
+  const notes=[262,294,330,349,392,349,330,294];
+  notes.forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.03,t+i*0.4);
+    g.gain.exponentialRampToValueAtTime(0.001,t+i*0.4+0.38);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(t+i*0.4);o.stop(t+i*0.4+0.4);
+  });
+}
+function playSpinSound(){
+  const ctx=getCtx(),t=ctx.currentTime;
+  for(let i=0;i<15;i++){
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o.frequency.value=600+i*40;
+    g.gain.setValueAtTime(0.06,t+i*0.08);
+    g.gain.exponentialRampToValueAtTime(0.001,t+i*0.08+0.07);
+    o.connect(g);g.connect(ctx.destination);
+    o.start(t+i*0.08);o.stop(t+i*0.08+0.08);
+  }
+}
+
+// ===== FIREWORKS =====
+function launchFireworks(){
+  for(let k=0;k<5;k++) setTimeout(()=>createBurst(),k*300);
+}
+function createBurst(){
+  const cx=Math.random()*window.innerWidth,cy=Math.random()*window.innerHeight*0.5;
+  const colors=['#ffd700','#ff6b35','#00e676','#448aff','#ff1744','#7c4dff','#00bcd4','#ff4081'];
+  const cont=document.createElement('div');cont.className='firework';
+  cont.style.left=cx+'px';cont.style.top=cy+'px';
+  for(let i=0;i<30;i++){
+    const p=document.createElement('div');p.className='fw-particle';
+    const angle=Math.random()*Math.PI*2,dist=60+Math.random()*100;
+    p.style.cssText=`width:${3+Math.random()*4}px;height:${3+Math.random()*4}px;background:${colors[Math.floor(Math.random()*colors.length)]};--tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;animation-duration:${0.6+Math.random()*0.6}s;`;
+    cont.appendChild(p);
+  }
+  document.body.appendChild(cont);
+  setTimeout(()=>cont.remove(),1500);
+}
+
+// ===== STARS BG =====
+(function(){
+  const s=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const d=document.createElement('div');d.className='star';
+    d.style.cssText=`width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;top:${Math.random()*100}%;left:${Math.random()*100}%;animation-delay:${Math.random()*3}s;`;
+    s.appendChild(d);
+  }
+})();
+
+// ===== NAVIGATION =====
+function showSection(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  event.target.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ===== FLASHCARDS DATA =====
+const flashData=[
+{q:"Moliyaviy natijalar hisoboti nimani aks ettiradi?",a:"Tashkilotning daromadlari, xarajatlari va sof foydasi (zarari) to'g'risidagi axborotni ochib beradi."},
+{q:"Hisobot qaysi birlikda to'ldiriladi?",a:"Ming so'mda to'ldiriladi. 1-son BHMS 7-bobiga amal qilinadi."},
+{q:"010-satrda nima ko'rsatiladi?",a:"Mahsulot realizatsiyasidan sof tushum: QQS, aksiz, qaytarilgan tovarlar va chegirmalar chegiriladi. Schyot: 9000."},
+{q:"020-satrda nima aks ettiriladi?",a:"Realizatsiya qilingan mahsulotlarning tannarxi ko'rsatiladi. Schyot: 9100."},
+{q:"030-satr qanday hisoblanadi?",a:"Yalpi foyda = 010-satr minus 020-satr (Sof tushum minus Tannarx)."},
+{q:"040-satr tarkibiga nimalar kiradi?",a:"Davr xarajatlari jami: Realizatsiya (050/9410) + Ma'muriy (060/9420) + Boshqa operatsion (070/9430) xarajatlar."},
+{q:"9410-schyotda nimalar hisobga olinadi?",a:"Realizatsiya xarajatlari: transport, yuklash, marketing bo'limlari va xodimlar xarajatlari."},
+{q:"9420-schyotda nimalar hisobga olinadi?",a:"Ma'muriy xarajatlar: korxonani boshqarish, boshqaruv xodimlari ish haqi, umumma'muriy AV ta'miri."},
+{q:"090-satrda nimalar ko'rsatiladi?",a:"Asosiy faoliyatdan boshqa daromadlar (9300): AV chiqishidan foyda, jarimalar, o'tgan yil daromadlari, operativ ijara, beg'araz yordam."},
+{q:"100-satr formulasi qanday?",a:"Asosiy faoliyatdan foyda = 030 (yalpi foyda) minus 040 (davr xarajatlari) + 090 (boshqa daromadlar)."},
+{q:"110-satr tarkibi qanday?",a:"Moliyaviy faoliyat daromadlari: dividendlar (9520), foizlar (9530), mol.ijara (9550), valyuta kurs farqi (9540)."},
+{q:"170-satr tarkibi qanday?",a:"Moliyaviy faoliyat xarajatlari: kredit foizlari (9610), mol.ijara foizlari, valyuta zarari (9620), boshqa (9630/9690)."},
+{q:"220-satr formulasi qanday?",a:"Umumxo'jalik foyda = 100-satr + 110-satr minus 170-satr."},
+{q:"230-satrda nima aks ettiriladi?",a:"Favqulodda foyda va zararlar: odatdagi faoliyatdan farq qiladigan, tez-tez yuz bermaydigan hodisalar. 9710 va 9720-schyotlar."},
+{q:"240-satr qanday hisoblanadi?",a:"Soliq to'langungacha foyda = 220-satr +/- 230-satr."},
+{q:"250-satrda nima ko'rsatiladi?",a:"Hisobot davri uchun hisoblangan foyda solig'i summasi. Schyot: 9810."},
+{q:"260-satrda nima ko'rsatiladi?",a:"Foyda hisobidan to'lanadigan boshqa soliqlar, shu jumladan aylanmadan olinadigan soliq. Schyot: 9820."},
+{q:"270-satr qanday aniqlanadi?",a:"Sof foyda = 240-satr minus 250-satr minus 260-satr. Bu yakuniy moliyaviy natija."},
+{q:"Savdo korxonasi 020-satrda nimani ko'rsatadi?",a:"Realizatsiya qilingan tovarlarning xarid qiymatini ko'rsatadi (ishlab chiqarish tannarxi emas)."},
+{q:"Vositachilik korxonasi 010-satrda nimani aks ettiradi?",a:"Vositachilik haqi summasini QQSni chegirgan holda aks ettiradi."}
+];
+
+let flashIdx=0,flipped=false;
+function initFlash(){
+  const prog=document.getElementById('flashProgress');
+  prog.innerHTML='';
+  for(let i=0;i<20;i++){
+    const d=document.createElement('div');d.className='flash-dot'+(i===0?' current':'');
+    d.id='fd'+i;prog.appendChild(d);
+  }
+  showFlash();
+}
+function showFlash(){
+  flipped=false;
+  document.getElementById('flashcard').classList.remove('flipped');
+  document.getElementById('flashQ').textContent=(flashIdx+1)+'-savol';
+  document.getElementById('flashQText').textContent=flashData[flashIdx].q;
+  document.getElementById('flashAText').textContent=flashData[flashIdx].a;
+  document.getElementById('flashCounter').textContent=(flashIdx+1)+' / 20';
+  document.querySelectorAll('.flash-dot').forEach((d,i)=>{
+    d.className='flash-dot'+(i<flashIdx?' done':'')+(i===flashIdx?' current':'');
+  });
+}
+function flipCard(){flipped=!flipped;document.getElementById('flashcard').classList.toggle('flipped');}
+function nextFlash(){if(flashIdx<19){flashIdx++;showFlash();}}
+function prevFlash(){if(flashIdx>0){flashIdx--;showFlash();}}
+initFlash();
+
+// ===== WHEEL OF FORTUNE =====
+const wheelQuestions=[
+{q:"010-satrda qaysi schyot ishlatiladi?",opts:["9000 daromad schyoti","9100 tannarx schyoti","9410 sotish schyoti","9300 boshqa schyot"],c:0},
+{q:"Yalpi foyda qaysi satrda hisoblanadi?",opts:["030-satr hisobotda","010-satr hisobotda","040-satr hisobotda","100-satr hisobotda"],c:0},
+{q:"Ma'muriy xarajatlar qaysi schyotda?",opts:["9420 boshqaruv xar.","9410 realizatsiya xar.","9430 operatsion xar.","9100 tannarx schyoti"],c:0},
+{q:"Realizatsiya xarajatlari qaysi schyotda?",opts:["9410 sotish xar.","9420 boshqaruv xar.","9430 operatsion xar.","9300 boshqa daromad"],c:0},
+{q:"Sof foyda qaysi satrda aniqlanadi?",opts:["270-satr hisobotda","240-satr hisobotda","220-satr hisobotda","100-satr hisobotda"],c:0},
+{q:"Foyda solig'i qaysi schyotda hisoblanadi?",opts:["9810 foyda solig'i","9820 boshqa soliqlar","9610 foiz xarajati","9710 favqulodda foyda"],c:0},
+{q:"Dividendlar daromadi qaysi schyotda?",opts:["9520 dividend schyot","9530 foizlar schyoti","9540 valyuta schyoti","9510 boshqa daromad"],c:0},
+{q:"Favqulodda zarar qaysi schyotda?",opts:["9720 favqulodda zarar","9710 favqulodda foyda","9620 valyuta zarari","9430 operatsion xar."],c:0},
+{q:"Valyuta kurs farqi daromadi schyoti?",opts:["9540 valyuta daromad","9620 valyuta zarari","9530 foiz daromadi","9520 dividend schyoti"],c:0},
+{q:"Kredit foizlari xarajati schyoti?",opts:["9610 foiz xarajati","9620 valyuta zarari","9520 dividend schyoti","9430 operatsion xar."],c:0},
+{q:"100-satr formulasi qanday?",opts:["030 - 040 + 090","010 - 020 + 090","220 + 110 - 170","240 - 250 - 260"],c:0},
+{q:"220-satr formulasi qanday?",opts:["100 + 110 - 170","030 - 040 + 090","240 - 250 - 260","010 - 020 - 040"],c:0},
+{q:"Hisobot qanday birlikda to'ldiriladi?",opts:["Ming so'mda yoziladi","So'mda yoziladi","Dollar birligida","Foizda ifodalanadi"],c:0},
+{q:"Boshqa operatsion xarajatlar schyoti?",opts:["9430 operatsion xar.","9410 sotish xar.","9420 boshqaruv xar.","9300 boshqa daromad"],c:0},
+{q:"Operativ ijaradan daromad qaysi satrda?",opts:["090-satr hisobotda","010-satr hisobotda","110-satr hisobotda","050-satr hisobotda"],c:0},
+{q:"Aylanmadan olinadigan soliq schyoti?",opts:["9820 boshqa soliqlar","9810 foyda solig'i","9610 foiz xarajati","9430 operatsion xar."],c:0},
+{q:"270-satr formulasi qanday?",opts:["240 - 250 - 260","220 + 230 - 250","100 + 110 - 170","030 - 040 + 090"],c:0},
+{q:"Tannarx qaysi schyotda hisobga olinadi?",opts:["9100 tannarx schyoti","9000 daromad schyoti","9410 sotish xar.","9300 boshqa daromad"],c:0},
+{q:"240-satr formulasi qanday?",opts:["220 +/- 230 satrlar","100 + 110 - 170","030 - 040 + 090","240 - 250 - 260"],c:0},
+{q:"Moliyaviy ijara daromadi schyoti?",opts:["9550 mol.ijara dar.","9530 foiz daromadi","9540 valyuta farqi","9520 dividend schyoti"],c:0}
+];
+
+// Shuffle options for each wheel question
+wheelQuestions.forEach(wq=>{
+  const correctAns = wq.opts[wq.c];
+  const shuffled = [...wq.opts];
+  for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+  wq.opts = shuffled;
+  wq.c = shuffled.indexOf(correctAns);
+});
+
+const wheelColors=['#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#00acc1','#d81b60','#fdd835','#5e35b1','#00897b','#f4511e','#3949ab'];
+let wheelAngle=0,wheelSpinning=false,wheelQIdx=0,wheelScoreVal=0,wheelTimer=null,wheelTimeLeft=20;
+let wheelAnswers=[];
+
+function drawWheel(){
+  const canvas=document.getElementById('wheelCanvas');
+  if(!canvas)return;
+  const ctx2=canvas.getContext('2d'),cx=170,cy=170,r=155;
+  const segments=12;const arc=2*Math.PI/segments;
+  ctx2.clearRect(0,0,340,340);
+  for(let i=0;i<segments;i++){
+    ctx2.beginPath();ctx2.moveTo(cx,cy);
+    ctx2.arc(cx,cy,r,wheelAngle+i*arc,wheelAngle+(i+1)*arc);
+    ctx2.fillStyle=wheelColors[i%wheelColors.length];ctx2.fill();
+    ctx2.strokeStyle='rgba(255,255,255,0.3)';ctx2.lineWidth=2;ctx2.stroke();
+    ctx2.save();ctx2.translate(cx,cy);ctx2.rotate(wheelAngle+(i+0.5)*arc);
+    ctx2.fillStyle='#fff';ctx2.font='bold 16px Nunito';ctx2.textAlign='center';
+    const labels=['10','20','30','40','50','10','20','30','40','50','30','20'];
+    ctx2.fillText(labels[i],r*0.65,6);
+    ctx2.restore();
+  }
+  ctx2.beginPath();ctx2.arc(cx,cy,22,0,2*Math.PI);
+  ctx2.fillStyle='#1a237e';ctx2.fill();ctx2.strokeStyle='\u0023ffd700';ctx2.lineWidth=3;ctx2.stroke();
+  ctx2.fillStyle='#ffd700';ctx2.font='bold 12px Nunito';ctx2.textAlign='center';ctx2.fillText('OMAD',cx,cy+4);
+}
+drawWheel();
+
+function spinWheel(){
+  if(wheelSpinning||wheelQIdx>=20)return;
+  wheelSpinning=true;
+  document.getElementById('spinBtn').style.display='none';
+  playSpinSound();
+  const extraRotation=2*Math.PI*5+Math.random()*2*Math.PI;
+  const duration=3000;const start=performance.now();const startAngle=wheelAngle;
+  function animate(time){
+    const elapsed=time-start;const progress=Math.min(elapsed/duration,1);
+    const ease=1-Math.pow(1-progress,3);
+    wheelAngle=startAngle+extraRotation*ease;
+    drawWheel();
+    if(progress<1){requestAnimationFrame(animate);}
+    else{wheelSpinning=false;showWheelQuestion();}
+  }
+  requestAnimationFrame(animate);
+}
+
+function showWheelQuestion(){
+  if(wheelQIdx>=20){showWheelResults();return;}
+  const qb=document.getElementById('wheelQBox');qb.style.display='block';
+  const q=wheelQuestions[wheelQIdx];
+  document.getElementById('wheelQText').textContent=(wheelQIdx+1)+'. '+q.q;
+  document.getElementById('wheelQNum').textContent=wheelQIdx+1;
+  const optsDiv=document.getElementById('wheelOpts');optsDiv.innerHTML='';
+  const letters=['A','B','C','D'];
+  q.opts.forEach((o,i)=>{
+    const d=document.createElement('div');d.className='wheel-opt';
+    d.textContent=letters[i]+') '+o;
+    d.onclick=function(){selectWheelAnswer(i);};
+    optsDiv.appendChild(d);
+  });
+  wheelTimeLeft=20;startWheelTimer();
+  playBgMusic();
+}
+
+function startWheelTimer(){
+  clearInterval(wheelTimer);
+  document.getElementById('wheelTimerDisplay').textContent=wheelTimeLeft;
+  document.getElementById('wheelTimerBar').style.width='100%';
+  wheelTimer=setInterval(()=>{
+    wheelTimeLeft--;
+    document.getElementById('wheelTimerDisplay').textContent=wheelTimeLeft;
+    document.getElementById('wheelTimerBar').style.width=(wheelTimeLeft/20*100)+'%';
+    if(wheelTimeLeft<=5)playTickSound();
+    if(wheelTimeLeft<=0){clearInterval(wheelTimer);wheelTimeExpired();}
+  },1000);
+}
+
+function wheelTimeExpired(){
+  const opts=document.querySelectorAll('.wheel-opt');
+  opts.forEach(o=>o.classList.add('disabled'));
+  const q=wheelQuestions[wheelQIdx];
+  opts[q.c].classList.add('correct');
+  playWrongSound();
+  wheelAnswers.push({idx:wheelQIdx,chosen:-1,correct:q.c});
+  document.getElementById('wheelTotal').textContent=wheelQIdx+1;
+  setTimeout(nextWheelQ,2000);
+}
+
+function selectWheelAnswer(idx){
+  clearInterval(wheelTimer);
+  const q=wheelQuestions[wheelQIdx];
+  const opts=document.querySelectorAll('.wheel-opt');
+  opts.forEach(o=>o.classList.add('disabled'));
+  if(idx===q.c){
+    opts[idx].classList.add('correct');
+    wheelScoreVal++;playCorrectSound();launchFireworks();playCelebration();
+  }else{
+    opts[idx].classList.add('wrong');opts[q.c].classList.add('correct');
+    playWrongSound();
+  }
+  wheelAnswers.push({idx:wheelQIdx,chosen:idx,correct:q.c});
+  document.getElementById('wheelScore').textContent=wheelScoreVal;
+  document.getElementById('wheelTotal').textContent=wheelQIdx+1;
+  setTimeout(nextWheelQ,2000);
+}
+
+function nextWheelQ(){
+  wheelQIdx++;
+  if(wheelQIdx>=20){showWheelResults();return;}
+  document.getElementById('wheelQBox').style.display='none';
+  document.getElementById('spinBtn').style.display='inline-flex';
+}
+
+function showWheelResults(){
+  document.getElementById('wheelGame').style.display='none';
+  const div=document.getElementById('wheelResults');div.style.display='block';
+  let html='<div class="results-box"><h2 style="text-align:center;color:var(--accent)">&#127942; Omad G\'ildiragi Natijalari</h2>';
+  html+='<div class="results-score">'+wheelScoreVal+' / 20</div>';
+  html+='<p style="text-align:center;color:var(--text2);margin-bottom:20px">'+(wheelScoreVal>=16?'Ajoyib natija!':wheelScoreVal>=10?'Yaxshi natija!':'Ko\'proq mashq qiling!')+'</p>';
+  wheelAnswers.forEach((a,i)=>{
+    const q=wheelQuestions[a.idx];
+    const isCorrect=a.chosen===a.correct;
+    html+='<div class="results-item '+(isCorrect?'r-correct':'r-wrong')+'">';
+    html+='<div class="ri-q">'+(i+1)+'. '+q.q+'</div>';
+    if(a.chosen>=0) html+='<div class="ri-a">Sizning javob: '+q.opts[a.chosen]+(isCorrect?' ✅':' ❌')+'</div>';
+    else html+='<div class="ri-a">Vaqt tugadi ❌</div>';
+    if(!isCorrect) html+='<div class="ri-exp">To\'g\'ri javob: '+q.opts[a.correct]+'</div>';
+    html+='</div>';
+  });
+  html+='</div>';div.innerHTML=html;
+}
+
+// ===== TEST ENGINE =====
+function shuffleArray(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function createTestEngine(containerId,resultsId,questions,timePerQ){
+  let qIdx=0,score=0,answers=[],timer=null,timeLeft=timePerQ;
+  const container=document.getElementById(containerId);
+  const resultsDiv=document.getElementById(resultsId);
+
+  // Shuffle options for each question
+  questions.forEach(q=>{
+    const correctAns = q.opts[q.c];
+    const shuffled = shuffleArray(q.opts);
+    q.opts = shuffled;
+    q.c = shuffled.indexOf(correctAns);
+  });
+
+  function render(){
+    if(qIdx>=questions.length){showResults();return;}
+    const q=questions[qIdx];
+    const letters=['A','B','C','D'];
+    let html='<div class="test-header"><span class="test-q-num">Savol '+(qIdx+1)+'/'+questions.length+'</span><span class="wheel-timer" style="font-size:1.5em" id="tt_'+containerId+'">'+timePerQ+'</span></div>';
+    html+='<div class="test-progress-bar"><div class="test-progress-fill" style="width:'+((qIdx)/questions.length*100)+'%"></div></div>';
+    html+='<div class="timer-bar"><div class="timer-fill" id="tb_'+containerId+'" style="width:100%"></div></div>';
+    html+='<div class="test-q-card"><div class="test-q-text">'+q.q+'</div><div class="test-options">';
+    q.opts.forEach((o,i)=>{
+      html+='<div class="test-opt" data-idx="'+i+'" onclick="window._testClick_'+containerId+'('+i+')"><div class="test-opt-letter">'+letters[i]+'</div><span>'+o+'</span></div>';
+    });
+    html+='</div></div>';
+    container.innerHTML=html;
+    timeLeft=timePerQ;startTimer();
+    playBgMusic();
+  }
+
+  function startTimer(){
+    clearInterval(timer);
+    timer=setInterval(()=>{
+      timeLeft--;
+      const el=document.getElementById('tt_'+containerId);
+      const bar=document.getElementById('tb_'+containerId);
+      if(el)el.textContent=timeLeft;
+      if(bar)bar.style.width=(timeLeft/timePerQ*100)+'%';
+      if(timeLeft<=5)playTickSound();
+      if(timeLeft<=0){clearInterval(timer);timeExpired();}
+    },1000);
+  }
+
+  function timeExpired(){
+    const opts=container.querySelectorAll('.test-opt');
+    opts.forEach(o=>o.classList.add('disabled'));
+    opts[questions[qIdx].c].classList.add('correct');
+    playWrongSound();
+    answers.push({idx:qIdx,chosen:-1,correct:questions[qIdx].c});
+    setTimeout(()=>{qIdx++;render();},1800);
+  }
+
+  function selectAnswer(idx){
+    clearInterval(timer);
+    const q=questions[qIdx];
+    const opts=container.querySelectorAll('.test-opt');
+    opts.forEach(o=>{o.style.pointerEvents='none';});
+    if(idx===q.c){
+      opts[idx].classList.add('correct');score++;
+      playCorrectSound();launchFireworks();
+    }else{
+      opts[idx].classList.add('wrong');opts[q.c].classList.add('correct');
+      playWrongSound();
+    }
+    answers.push({idx:qIdx,chosen:idx,correct:q.c});
+    setTimeout(()=>{qIdx++;render();},1800);
+  }
+
+  window['_testClick_'+containerId]=selectAnswer;
+
+  function showResults(){
+    clearInterval(timer);
+    container.style.display='none';resultsDiv.style.display='block';
+    let html='<div class="results-box"><h2 style="text-align:center;color:var(--accent)">&#128202; Test natijalari</h2>';
+    html+='<div class="results-score">'+score+' / '+questions.length+'</div>';
+    const pct=Math.round(score/questions.length*100);
+    html+='<p style="text-align:center;color:var(--text2);margin-bottom:20px">'+(pct>=80?'Zo\'r natija! Davom eting!':pct>=50?'Yaxshi, lekin takrorlang!':'Mavzuni qayta o\'rganing!')+'</p>';
+    answers.forEach((a,i)=>{
+      const q=questions[a.idx];const isC=a.chosen===a.correct;
+      html+='<div class="results-item '+(isC?'r-correct':'r-wrong')+'">';
+      html+='<div class="ri-q">'+(i+1)+'. '+q.q+'</div>';
+      if(a.chosen>=0) html+='<div class="ri-a">Sizning javob: '+q.opts[a.chosen]+(isC?' ✅':' ❌')+'</div>';
+      else html+='<div class="ri-a">Vaqt tugadi ❌</div>';
+      if(!isC) html+='<div class="ri-exp">To\'g\'ri javob: '+q.opts[a.correct]+'</div>';
+      html+='</div>';
+    });
+    html+='<div class="faxr-banner" style="margin-top:20px"><h3>&#127891; FAXR MADAD KONSALT</h3><p>Buxgalteriya maktabi</p></div>';
+    html+='</div>';
+    resultsDiv.innerHTML=html;
+    if(pct>=80){launchFireworks();playCelebration();}
+  }
+
+  render();
+}
+
+// ===== TEST 1 - NAZARIYA =====
+const test1Questions=[
+{q:"Moliyaviy natijalar hisoboti asosi qaysi?",
+opts:["1-son BHMS 7-bob","21-son BHMS 3-bob","7-son BHMS 1-bob","4-son BHMS 5-bob"],c:0},
+{q:"Hisobot qaysi birlikda to'ldiriladi?",
+opts:["Ming so'mda yoziladi","So'mda yoziladi","Million so'mda aks","Foizda ifodalanadi"],c:0},
+{q:"010-satrda qaysi schyot ishlatiladi?",
+opts:["9000 daromad schyoti","9100 tannarx schyoti","9300 boshqa schyot","9410 sotish schyoti"],c:0},
+{q:"Yalpi foyda qanday hisoblanadi?",
+opts:["Tushum minus tannarx","Tushum minus soliqlar","Foyda minus xarajat","Daromad minus foiz"],c:0},
+{q:"Davr xarajatlari nechta turga bo'linadi?",
+opts:["3 turga bo'linadi","2 turga bo'linadi","4 turga bo'linadi","5 turga bo'linadi"],c:0},
+{q:"Sof foyda qaysi satrda ko'rsatiladi?",
+opts:["270-satr hisobotda","240-satr hisobotda","220-satr hisobotda","100-satr hisobotda"],c:0},
+{q:"Foyda solig'i qaysi schyotda?",
+opts:["9810 foyda solig'i","9820 boshqa soliqlar","9610 foiz xarajati","9100 tannarx schyoti"],c:0},
+{q:"Favqulodda foyda qaysi schyotda?",
+opts:["9710 favqulodda foyda","9720 favqulodda zarar","9520 dividend schyot","9300 boshqa daromad"],c:0},
+{q:"Umumxo'jalik foyda formulasi qanday?",
+opts:["100 + 110 - 170","030 - 040 + 090","240 - 250 - 260","010 - 020 - 040"],c:0},
+{q:"260-satrda nima ko'rsatiladi?",
+opts:["Boshqa soliq to'lovlar","Foyda solig'i summasi","Tannarx ko'rsatkichi","Dividendlar daromadi"],c:0}
+];
+
+// ===== TEST 2 - TAHLILIY =====
+const test2Questions=[
+{q:"Quyidagilardan qaysi biri 040-satrga kirmaydi?",
+opts:["Dividend xarajatlari","Realizatsiya xarajati","Ma'muriy xarajatlar","Boshqa operatsion xar."],c:0},
+{q:"Sof tushum hisoblashda nima chegirilmaydi?",
+opts:["Transport xarajatlari","QQS solig'i summasi","Aksiz solig'i miqdori","Qaytarilgan tovarlar"],c:0},
+{q:"Qaysi formula noto'g'ri yozilgan?",
+opts:["270 = 220 - 250","030 = 010 - 020","100 = 030-040+090","220 = 100+110-170"],c:0},
+{q:"9430-schyotga nima kirmasligi kerak?",
+opts:["Boshqaruv ish haqi","Ishlab chiq. xarajat","Operatsion xarajatlar","Xo'jalik maqsad xar."],c:0},
+{q:"Savdo korxonasi 020-satrda nimani yozmaydi?",
+opts:["Ishlab chiqarish xar.","Tovar xarid qiymati","Sotilgan tovar narxi","Realizatsiya tannarxi"],c:0},
+{q:"Qaysi element 090-satrga tegishli emas?",
+opts:["Kredit foiz xarajati","AV chiqish foydasi","Penya va jarimalar","O'tgan yil daromadi"],c:0},
+{q:"Vositachi korxona 010-satrda nimani ko'rsatmaydi?",
+opts:["Tovar umumiy narxi","Vositachilik haqini","Komissiya summasini","Xizmat haqi miqdori"],c:0},
+{q:"Qaysi hodisa favqulodda deb hisoblanmaydi?",
+opts:["Oylik ish haqi tolovi","Tabiiy ofat zarari","Yong'in natijasida","Zilzila ta'siri bois"],c:0},
+{q:"Moliyaviy faoliyat daromadiga nima kirmaydi?",
+opts:["Operativ ijara haqqi","Dividendlar daromadi","Foizlar daromadlari","Valyuta kurs farqi"],c:0},
+{q:"Hisobotda qaysi ustun noto'g'ri joylashgan?",
+opts:["Kelasi yil 3-ustunda","O'tgan yil 3-ustunda","Hisobot yil 5-ustun","Joriy yil 6-ustunda"],c:0}
+];
+
+// ===== TEST 3 - PROVODKALAR =====
+const test3Questions=[
+{q:"Mahsulot realizatsiyasidan tushum provodkasi?",
+opts:["Dt 4010 - Kt 9010","Dt 9010 - Kt 4010","Dt 5110 - Kt 9010","Dt 9010 - Kt 5110"],c:0},
+{q:"Realizatsiya tannarxini hisobdan chiqarish?",
+opts:["Dt 9110 - Kt 2810","Dt 2810 - Kt 9110","Dt 9010 - Kt 2810","Dt 2810 - Kt 9010"],c:0},
+{q:"Ma'muriy xarajatlarni hisoblash provodkasi?",
+opts:["Dt 9420 - Kt 6710","Dt 6710 - Kt 9420","Dt 9410 - Kt 6710","Dt 9430 - Kt 6710"],c:0},
+{q:"Foyda solig'ini hisoblash provodkasi?",
+opts:["Dt 9810 - Kt 6410","Dt 6410 - Kt 9810","Dt 9820 - Kt 6410","Dt 6410 - Kt 9820"],c:0},
+{q:"Realizatsiya xarajatini hisobga olish?",
+opts:["Dt 9410 - Kt 1010","Dt 1010 - Kt 9410","Dt 9420 - Kt 1010","Dt 9430 - Kt 1010"],c:0},
+{q:"Boshqa operatsion xarajat provodkasi?",
+opts:["Dt 9430 - Kt 1010","Dt 1010 - Kt 9430","Dt 9410 - Kt 1010","Dt 9420 - Kt 1010"],c:0},
+{q:"Dividend daromadini aks ettirish?",
+opts:["Dt 4840 - Kt 9520","Dt 9520 - Kt 4840","Dt 4840 - Kt 9530","Dt 9530 - Kt 4840"],c:0},
+{q:"Aylanmadan olinadigan soliq provodkasi?",
+opts:["Dt 9820 - Kt 6410","Dt 6410 - Kt 9820","Dt 9810 - Kt 6410","Dt 6410 - Kt 9810"],c:0},
+{q:"Valyuta kurs farqi daromadini hisoblash?",
+opts:["Dt 5210 - Kt 9540","Dt 9540 - Kt 5210","Dt 5210 - Kt 9620","Dt 9620 - Kt 5210"],c:0},
+{q:"Sof foydani taqsimlash uchun yopish?",
+opts:["Dt 9910 - Kt 8710","Dt 8710 - Kt 9910","Dt 9910 - Kt 8510","Dt 8510 - Kt 9910"],c:0}
+];
+
+// ===== INIT TESTS ON NAV CLICK =====
+let test1Init=false,test2Init=false,test3Init=false;
+const origShowSection=showSection;
+showSection=function(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  if(event&&event.target)event.target.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  if(id==='test1'&&!test1Init){test1Init=true;createTestEngine('test1Container','test1Results',test1Questions,25);}
+  if(id==='test2'&&!test2Init){test2Init=true;createTestEngine('test2Container','test2Results',test2Questions,25);}
+  if(id==='test3'&&!test3Init){test3Init=true;createTestEngine('test3Container','test3Results',test3Questions,25);}
+};
+</script>
+</body>
+</html>
